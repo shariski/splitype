@@ -1,0 +1,163 @@
+const typingArea = document.getElementById("typingArea") as HTMLTextAreaElement;
+const wpmDisplay = document.getElementById("wpm")!;
+const ovrAcyDisplay = document.getElementById("ovrAcy")!;
+const leftAcyDisplay = document.getElementById("leftAcy")!;
+const rightAcyDisplay = document.getElementById("rightAcy")!;
+const textToType = (document.getElementById("textToType") as HTMLElement).innerText;
+
+type TypingChar = {
+  case_id: number;
+  char_index: number;
+  target: string;
+  typed: string | null;
+  half: 'left' | 'right' | null;
+  typed_at: Date | null;
+  correct: boolean | null;
+}
+
+type Accuracy = {
+  ovrAcy: number;
+  leftAcy: number;
+  rightAcy: number;
+};
+
+const keyHalfMap = {
+  // Left hand
+  '1': 'left', '2': 'left', '3': 'left', '4': 'left', '5': 'left',
+  '`': 'left', 'q': 'left', 'w': 'left', 'e': 'left', 'r': 'left', 't': 'left',
+  ' ': 'left', 'a': 'left', 's': 'left', 'd': 'left', 'f': 'left', 'g': 'left',
+  'z': 'left', 'x': 'left', 'c': 'left', 'v': 'left', 'b': 'left',
+
+  '!': 'left', '@': 'left', '#': 'left', '$': 'left', '%': 'left',
+  '~': 'left', 'Q': 'left', 'W': 'left', 'E': 'left', 'R': 'left', 'T': 'left',
+  'A': 'left', 'S': 'left', 'D': 'left', 'F': 'left', 'G': 'left',
+  'Z': 'left', 'X': 'left', 'C': 'left', 'V': 'left', 'B': 'left',
+
+  // Right hand
+  '6': 'right', '7': 'right', '8': 'right', '9': 'right', '0': 'right',
+  'y': 'right', 'u': 'right', 'i': 'right', 'o': 'right', 'p': 'right', '-': 'right',
+  'h': 'right', 'j': 'right', 'k': 'right', 'l': 'right', ';': 'right', "'": 'right',
+  'n': 'right', 'm': 'right', ',': 'right', '.': 'right', '/': 'right',
+  '\n': 'right',
+
+  '^': 'right', '&': 'right', '*': 'right', '(': 'right', ')': 'right',
+  'Y': 'right', 'U': 'right', 'I': 'right', 'O': 'right', 'P': 'right', '_': 'right',
+  'H': 'right', 'J': 'right', 'K': 'right', 'L': 'right', ':': 'right', '"': 'right',
+  'N': 'right', 'M': 'right', '<': 'right', '>': 'right', '?': 'right',
+};
+
+const typingData: TypingChar[] = [];
+
+let startTime: number | null = null;
+let totalCorrectKeyStrokes = 0;
+let wpm = 0;
+let isFinished = false;
+
+const interval = setInterval(() => {
+  if (!startTime) return;
+
+  const now = Date.now();
+  const elapsedMinutes = (now - startTime) / 1000 / 60; // convert ms → min
+  wpm = elapsedMinutes > 0 ? (totalCorrectKeyStrokes / 5) / elapsedMinutes : 0;
+  wpm = Math.floor(wpm);
+
+  console.log('Current WPM:', Math.round(wpm));
+
+  if (isFinished) {
+    clearInterval(interval);
+    console.log('Typing finished! Final WPM:', wpm);
+  }
+}, 1000); // update every second
+
+
+for (let i = 0; i < textToType.length; i++) {
+  const letter = textToType[i];
+  const initData = { case_id: 1, char_index: i, target: letter, typed: null, half: keyHalfMap[letter], typed_at: null, correct: null };
+  typingData.push(initData);
+}
+
+function startTyping() {
+  if (!startTime) startTime = Date.now();
+}
+
+// function calculateWPM(): number {
+//   if (!startTime) return 0;
+//   const timeMinutes = (Date.now() - startTime) / 1000 / 60;
+//   return Math.round((totalCorrectKeyStrokes / 5) / timeMinutes) || 0;
+// }
+
+function calculateAccuracy(): Accuracy {
+  const leftHalf = typingData.filter(o => o.half === 'left');
+  const rightHalf = typingData.filter(o => o.half === 'right');
+
+  const safeDivide = (correct: number, total: number) => total === 0 ? 0 : Math.floor((correct / total) * 100);
+
+  return {
+    ovrAcy: safeDivide(
+      typingData.filter(o => o.correct === true).length,
+      typingData.filter(o => o.correct !== null).length
+    ),
+    leftAcy: safeDivide(
+      leftHalf.filter(o => o.correct === true).length,
+      leftHalf.filter(o => o.correct !== null).length
+    ),
+    rightAcy: safeDivide(
+      rightHalf.filter(o => o.correct === true).length,
+      rightHalf.filter(o => o.correct !== null).length
+    )
+  };
+}
+
+function updateStats() {
+  wpmDisplay.textContent = wpm.toString();
+  const result = calculateAccuracy();
+  ovrAcyDisplay.textContent = result.ovrAcy.toString();
+  leftAcyDisplay.textContent = result.leftAcy.toString();
+  rightAcyDisplay.textContent = result.rightAcy.toString();
+}
+
+typingArea.addEventListener("input", () => {
+  startTyping();
+  const typedText = typingArea.value;
+  const index = typedText.length - 1;
+  const currentChar = typedText[index];
+  const targetData = typingData[index];
+
+  if (typedText.length === typingData.length) {
+    isFinished = true;
+  }
+
+  if (currentChar !== undefined) {
+    if (targetData?.typed === null) {
+      targetData.typed = currentChar;
+      targetData.typed_at = new Date();
+      
+      if (currentChar !== targetData.target) {
+        targetData.correct = false;
+      } else {
+        targetData.correct = true;
+        totalCorrectKeyStrokes++;
+      }
+    }
+  }
+
+  console.log(targetData);
+
+  if (!isFinished) {
+    updateStats();
+  } else {
+    fetch("/stats", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ stats: typingData })
+    })
+    .then(response => response.json())
+    .catch(error => console.error(error));
+  }
+});
+
+typingArea.addEventListener("keydown", function(event) {
+  console.log(event);
+});
