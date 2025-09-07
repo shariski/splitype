@@ -23,4 +23,4 @@ ENV FLASK_APP=splitype
 EXPOSE 5000
 
 # Start Gunicorn server
-CMD ["gunicorn", "-w", "4", "-b", "0.0.0.0:5000", "splitype:app"]
+CMD ["gunicorn", "-w", "4", "-b", "0.0.0.0:5000", "splitype.wsgi:app"]
