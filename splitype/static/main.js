@@ -131,7 +131,6 @@ typingArea.addEventListener("keydown", (event) => {
         currentData.element.classList.remove('cursor');
         currentIndex--; // Move back
         const prevData = typingData[currentIndex];
-        console.log("prev data", prevData);
         // Reset previous character's state
         prevData.element.className = 'cursor'; // Reset classes and add cursor
         if (prevData.correct) {
@@ -165,7 +164,6 @@ typingArea.addEventListener("keydown", (event) => {
             typingData[currentIndex].element.classList.add('cursor');
         }
     }
-    console.log(typingData);
     updateStats();
     event.preventDefault(); // Prevent default actions like typing in the textarea
 });
@@ -193,6 +191,9 @@ function renderChart() {
         if (!correct) {
             a[target] = (a[target] || 0) + 1;
         }
+        else {
+            a[target] = (a[target] || 0) + 0;
+        }
         return a;
     }, {}))
         .sort((a, b) => b[1] - a[1]) // Sort by count descending
@@ -211,6 +212,11 @@ function renderChart() {
         },
         options: {
             scales: {
+                x: {
+                    ticks: {
+                        autoSkip: false
+                    }
+                },
                 y: {
                     beginAtZero: true,
                     ticks: {
