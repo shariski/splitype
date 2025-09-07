@@ -1,13 +1,17 @@
 declare var Chart: any;
 
+// Get DOM Elements
 const typingArea = document.getElementById("typingArea") as HTMLTextAreaElement;
 const wpmDisplay = document.getElementById("wpm")!;
 const ovrAcyDisplay = document.getElementById("ovrAcy")!;
 const leftAcyDisplay = document.getElementById("leftAcy")!;
 const rightAcyDisplay = document.getElementById("rightAcy")!;
-const textToType = (document.getElementById("textToType") as HTMLElement).innerText;
+const textContainer = document.getElementById("textContainer") as HTMLElement;
 const errorCanvas = document.getElementById("frequencyChart") as HTMLCanvasElement;
 const chartCtx = errorCanvas.getContext('2d');
+
+// Raw text string (we'll generate spans from this)
+const textToType = "The quick brown fox jumps over the lazy dog".trim();
 
 type TypingChar = {
   char_index: number;
@@ -16,6 +20,7 @@ type TypingChar = {
   half: 'left' | 'right' | null;
   typed_at: Date | null;
   correct: boolean | null;
+  element: HTMLSpanElement; // Reference to the span element
 }
 
 type Accuracy = {
@@ -24,7 +29,7 @@ type Accuracy = {
   rightAcy: number;
 };
 
-const keyHalfMap = {
+const keyHalfMap: { [key: string]: 'left' | 'right' } = {
   // Left hand
   '1': 'left', '2': 'left', '3': 'left', '4': 'left', '5': 'left',
   '`': 'left', 'q': 'left', 'w': 'left', 'e': 'left', 'r': 'left', 't': 'left',
@@ -50,7 +55,7 @@ const keyHalfMap = {
 };
 
 const typingData: TypingChar[] = [];
-
+let currentIndex = 0;
 let startTime: number | null = null;
 let totalCorrectKeyStrokes = 0;
 let wpm = 0;
@@ -58,171 +63,218 @@ let summaryResult: Accuracy;
 let isFinished = false;
 let report = false;
 
-const interval = setInterval(() => {
-  if (!startTime) return;
+// --- INITIALIZATION ---
 
-  const now = Date.now();
-  const elapsedMinutes = (now - startTime) / 1000 / 60; // convert ms → min
-  wpm = elapsedMinutes > 0 ? (totalCorrectKeyStrokes / 5) / elapsedMinutes : 0;
-  wpm =  Math.round((wpm + Number.EPSILON) * 100) / 100;
-
-  console.log('Current WPM:', wpm);
-
-  if (isFinished) {
-    clearInterval(interval);
-    console.log('Typing finished! Final WPM:', wpm);
-  }
-}, 1000); // update every second
-
-
+// Populate the text container with spans and initialize typingData
 for (let i = 0; i < textToType.length; i++) {
-  const letter = textToType[i];
-  const initData = { char_index: i, target: letter, typed: null, half: keyHalfMap[letter], typed_at: null, correct: null };
-  typingData.push(initData);
+  const char = textToType[i];
+  const span = document.createElement('span');
+  span.innerText = char;
+  textContainer.appendChild(span);
+
+  typingData.push({
+    char_index: i,
+    target: char,
+    typed: null,
+    half: keyHalfMap[char],
+    typed_at: null,
+    correct: null,
+    element: span
+  });
 }
+
+// Set the initial cursor
+typingData[0].element.classList.add('cursor');
+
+// Make the textarea focus when the text container is clicked
+textContainer.addEventListener('click', () => {
+  typingArea.focus();
+});
+
+
+// --- CORE LOGIC ---
 
 function startTyping() {
-  if (!startTime) startTime = Date.now();
+  if (!startTime) {
+    startTime = Date.now();
+    // Start the WPM interval timer only when typing begins
+    setInterval(updateWPM, 1000);
+  }
 }
 
-// function calculateWPM(): number {
-//   if (!startTime) return 0;
-//   const timeMinutes = (Date.now() - startTime) / 1000 / 60;
-//   return Math.round((totalCorrectKeyStrokes / 5) / timeMinutes) || 0;
-// }
+function updateWPM() {
+    if (!startTime || isFinished) return;
+    const elapsedMinutes = (Date.now() - startTime) / 60000;
+    const grossWPM = (totalCorrectKeyStrokes / 5) / elapsedMinutes;
+    wpm = Math.round(grossWPM > 0 ? grossWPM : 0);
+    wpmDisplay.textContent = wpm.toString();
+}
 
 function calculateAccuracy(): Accuracy {
-  const leftHalf = typingData.filter(o => o.half === 'left');
-  const rightHalf = typingData.filter(o => o.half === 'right');
+  const typedChars = typingData.filter(o => o.correct !== null);
+  const correctChars = typedChars.filter(o => o.correct === true);
+  
+  const leftTyped = typedChars.filter(o => o.half === 'left');
+  const rightTyped = typedChars.filter(o => o.half === 'right');
+  const leftCorrect = leftTyped.filter(o => o.correct === true);
+  const rightCorrect = rightTyped.filter(o => o.correct === true);
 
-  const safeDivide = (correct: number, total: number) => total === 0 ? 0 : Math.round(((correct / total) * 100 + Number.EPSILON) * 100) / 100;
+  const safeDivide = (correct: number, total: number) => total === 0 ? 100 : Math.round((correct / total) * 100);
 
   return {
-    ovrAcy: safeDivide(
-      typingData.filter(o => o.correct === true).length,
-      typingData.filter(o => o.correct !== null).length
-    ),
-    leftAcy: safeDivide(
-      leftHalf.filter(o => o.correct === true).length,
-      leftHalf.filter(o => o.correct !== null).length
-    ),
-    rightAcy: safeDivide(
-      rightHalf.filter(o => o.correct === true).length,
-      rightHalf.filter(o => o.correct !== null).length
-    )
+    ovrAcy: safeDivide(correctChars.length, typedChars.length),
+    leftAcy: safeDivide(leftCorrect.length, leftTyped.length),
+    rightAcy: safeDivide(rightCorrect.length, rightTyped.length)
   };
 }
 
 function updateStats() {
-  wpmDisplay.textContent = wpm.toString();
+  // WPM is updated by its own interval
   summaryResult = calculateAccuracy();
   ovrAcyDisplay.textContent = summaryResult.ovrAcy.toString() + '%';
   leftAcyDisplay.textContent = summaryResult.leftAcy.toString() + '%';
   rightAcyDisplay.textContent = summaryResult.rightAcy.toString() + '%';
 }
 
-typingArea.addEventListener("input", () => {
-  startTyping();
-  const typedText = typingArea.value;
-  const index = typedText.length - 1;
-  const currentChar = typedText[index];
-  const targetData = typingData[index];
 
-  if (typedText.length === typingData.length) {
-    isFinished = true;
+function finishTest() {
+  isFinished = true;
+  typingArea.disabled = true;
+  
+  // Final WPM and Accuracy calculation
+  updateWPM();
+  updateStats();
+
+  // Remove cursor from last character
+  if (currentIndex > 0) {
+    typingData[currentIndex - 1].element.classList.remove('cursor');
   } else {
-    isFinished = false;
+    typingData[0].element.classList.remove('cursor');
   }
 
-  if (currentChar !== undefined) {
-    if (targetData?.typed === null) {
-      targetData.typed = currentChar;
-      targetData.typed_at = new Date();
-      
-      if (currentChar !== targetData.target) {
-        targetData.correct = false;
-      } else {
-        targetData.correct = true;
-        totalCorrectKeyStrokes++;
-      }
+
+  if (!report) {
+    sendReport();
+    renderChart();
+    report = true;
+  }
+}
+
+// --- EVENT HANDLING ---
+
+typingArea.addEventListener("keydown", (event) => {
+  if (isFinished) return;
+  startTyping();
+
+  const currentData = typingData[currentIndex];
+  
+  // Handle Backspace
+  if (event.key === 'Backspace') {
+    if (currentIndex === 0) return; // Can't go back further
+
+    // Remove cursor from current position
+    currentData.element.classList.remove('cursor');
+    
+    currentIndex--; // Move back
+    
+    const prevData = typingData[currentIndex];
+    
+    // Reset previous character's state
+    prevData.element.className = 'cursor'; // Reset classes and add cursor
+    if (prevData.correct) {
+        totalCorrectKeyStrokes--; // Decrement if it was a correct stroke
+        prevData.typed = null;
+        prevData.correct = null;
+        prevData.typed_at = null;
+    }
+
+  } 
+  // Handle regular character input
+  else if (event.key.length === 1) { // Process only single characters
+    currentData.typed = event.key;
+    currentData.typed_at = new Date();
+    currentData.element.classList.remove('cursor');
+
+    if (currentData.target === event.key) {
+      currentData.correct = currentData.correct === null ? true : currentData.correct;
+      currentData.element.classList.add('correct');
+      totalCorrectKeyStrokes++;
+    } else {
+      currentData.correct = false;
+      currentData.element.classList.add('incorrect');
+    }
+
+    currentIndex++;
+    
+    // Check if test is finished
+    if (currentIndex === typingData.length) {
+      finishTest();
+    } else {
+      // Move cursor to the next character
+      typingData[currentIndex].element.classList.add('cursor');
     }
   }
 
-  console.log(targetData);
+  updateStats();
+  event.preventDefault(); // Prevent default actions like typing in the textarea
+});
 
-  if (!isFinished) {
-    updateStats();
-  } else {
-    typingArea.disabled = true;
 
-    if (!report) {
-      fetch("/stats", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ 
-          summary: { 
-            case_id: 1, 
-            wpm: wpm, 
-            ovr_acy: summaryResult.ovrAcy, 
-            left_acy: summaryResult.leftAcy, 
-            right_acy: summaryResult.rightAcy 
-          }, 
-          stats: typingData 
-        })
+// --- FINAL REPORTING ---
+
+function sendReport() {
+    fetch("/stats", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ 
+        summary: { 
+          case_id: 1, 
+          wpm: wpm, 
+          ovr_acy: summaryResult.ovrAcy, 
+          left_acy: summaryResult.leftAcy, 
+          right_acy: summaryResult.rightAcy 
+        }, 
+        stats: typingData.map(({element, ...rest}) => rest) // Exclude DOM element from JSON
       })
-      .then(response => response.json())
-      .catch(error => console.error(error));
-  
-      const errorFrequency = Object.entries(
-        typingData.reduce<Record<string, number>>((a, { target, correct }) => {
-          if (!correct) {
-            a[target] = (a[target] || 0) + 1;
-          } else {
-            a[target] = (a[target] || 0) + 0;
-          }
-          return a;
-        }, {})
-      )
-        .sort((a, b) => a[0].localeCompare(b[0]))
-        .map(([target, count]) => ({ target, count }));
-  
+    })
+    .then(response => response.json())
+    .catch(error => console.error(error));
+}
 
-      const labels = errorFrequency.map(item => item.target);
-      const counts = errorFrequency.map(item => item.count);
+function renderChart() {
+    const errorFrequency = Object.entries(
+      typingData.reduce<Record<string, number>>((a, { target, correct }) => {
+        if (!correct) {
+          a[target] = (a[target] || 0) + 1;
+        }
+        return a;
+      }, {})
+    )
+      .sort((a, b) => b[1] - a[1]) // Sort by count descending
+      .map(([target, count]) => ({ target, count }));
 
-      new Chart(chartCtx, {
-        type: 'bar',
-        data: {
-          labels: labels,
-          datasets: [{
-            label: 'Incorrect Count',
-            data: counts,
-            backgroundColor: 'rgba(255, 99, 132, 0.7)',
-            borderColor: 'rgba(255, 99, 132, 1)',
-            borderWidth: 1
-          }]
-        },
-        options: {
-          scales: {
-            y: {
-              beginAtZero: true,
-              precision: 0,
-              ticks: {
-                stepSize: 1,
-                precision: 0
-              }
+    const labels = errorFrequency.map(item => item.target === ' ' ? 'Space' : item.target);
+    const counts = errorFrequency.map(item => item.count);
+
+    new Chart(chartCtx, {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: [{
+          label: 'Mistake Frequency',
+          data: counts,
+          backgroundColor: 'rgba(255, 99, 132, 0.7)',
+        }]
+      },
+      options: {
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: {
+              stepSize: 1,
             }
           }
         }
-      });
-
-      report = true;
-    }
-  }
-});
-
-typingArea.addEventListener("keydown", function(event) {
-  console.log(event);
-});
+      }
+    });
+}

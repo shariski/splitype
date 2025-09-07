@@ -103,3 +103,58 @@ nav ul li a, nav ul li span {
   font-weight: bold;
   color: #2c3e50;
 }
+
+/* Container for the text to be typed */
+.text-container {
+  font-family: 'monospace', sans-serif;
+  font-size: 1.5rem;
+  line-height: 1.8;
+  letter-spacing: 1px;
+  margin-bottom: 20px;
+  cursor: text; /* Indicates this area is for typing */
+  padding: 10px;
+  border-radius: 5px;
+  background-color: #f0f0f0;
+  display: flex;
+  flex-wrap: wrap; /* Allows text to wrap to the next line */
+}
+
+/* Base style for each character */
+.text-container span {
+  white-space: pre; /* Preserves spaces */
+}
+
+/* Style for the active character (our cursor) */
+.text-container span.cursor {
+  background-color: #007bff;
+  color: white;
+  border-radius: 2px;
+  animation: blink 1s infinite;
+}
+
+/* Animation for the blinking cursor */
+@keyframes blink {
+  0%, 100% { background-color: #007bff; }
+  50% { background-color: transparent; color: inherit; }
+}
+
+/* Style for correctly typed characters */
+.text-container span.correct {
+  color: #28a745;
+}
+
+/* Style for incorrectly typed characters */
+.text-container span.incorrect {
+  color: #dc3545;
+  text-decoration: underline;
+}
+
+/* Hides the actual textarea */
+.typing-area {
+  position: absolute;
+  top: -9999px;
+  left: -9999px;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
