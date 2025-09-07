@@ -3,6 +3,7 @@
 {% block title %}Typing Practice{% endblock %}
 
 {% block header %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <h1 class="page-title">{{ heading or "Typing Practice" }}</h1>
 {% endblock %}
 
@@ -34,6 +35,9 @@
         <span class="stat-value" id="rightAcy">100%</span>
       </div>
     </div>
+
+    <canvas id="frequencyChart" width="600" height="400"></canvas>
+    
   </div>
 
   <script src="{{ url_for('static', filename='main.js') }}"></script>

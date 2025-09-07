@@ -4,6 +4,8 @@ const ovrAcyDisplay = document.getElementById("ovrAcy");
 const leftAcyDisplay = document.getElementById("leftAcy");
 const rightAcyDisplay = document.getElementById("rightAcy");
 const textToType = document.getElementById("textToType").innerText;
+const errorCanvas = document.getElementById("frequencyChart");
+const chartCtx = errorCanvas.getContext('2d');
 const keyHalfMap = {
     // Left hand
     '1': 'left', '2': 'left', '3': 'left', '4': 'left', '5': 'left',
@@ -31,6 +33,7 @@ let totalCorrectKeyStrokes = 0;
 let wpm = 0;
 let summaryResult;
 let isFinished = false;
+let report = false;
 const interval = setInterval(() => {
     if (!startTime)
         return;
@@ -84,8 +87,11 @@ typingArea.addEventListener("input", () => {
     if (typedText.length === typingData.length) {
         isFinished = true;
     }
+    else {
+        isFinished = false;
+    }
     if (currentChar !== undefined) {
-        if ((targetData === null || targetData === void 0 ? void 0 : targetData.typed) === null) {
+        if (targetData?.typed === null) {
             targetData.typed = currentChar;
             targetData.typed_at = new Date();
             if (currentChar !== targetData.target) {
@@ -102,24 +108,61 @@ typingArea.addEventListener("input", () => {
         updateStats();
     }
     else {
-        fetch("/stats", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                summary: {
-                    case_id: 1,
-                    wpm: wpm,
-                    ovr_acy: summaryResult.ovrAcy,
-                    left_acy: summaryResult.leftAcy,
-                    right_acy: summaryResult.rightAcy
+        typingArea.disabled = true;
+        if (!report) {
+            fetch("/stats", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
                 },
-                stats: typingData
+                body: JSON.stringify({
+                    summary: {
+                        case_id: 1,
+                        wpm: wpm,
+                        ovr_acy: summaryResult.ovrAcy,
+                        left_acy: summaryResult.leftAcy,
+                        right_acy: summaryResult.rightAcy
+                    },
+                    stats: typingData
+                })
             })
-        })
-            .then(response => response.json())
-            .catch(error => console.error(error));
+                .then(response => response.json())
+                .catch(error => console.error(error));
+            const errorFrequency = Object.entries(typingData.reduce((a, { target, correct }) => {
+                a[target] = (a[target] || 0) + 1;
+                return a;
+            }, {}))
+                .sort((a, b) => a[0].localeCompare(b[0]))
+                .map(([target, count]) => ({ target, count }));
+            const labels = errorFrequency.map(item => item.target);
+            const counts = errorFrequency.map(item => item.count);
+            new Chart(chartCtx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                            label: 'Incorrect Count',
+                            data: counts,
+                            backgroundColor: 'rgba(255, 99, 132, 0.7)',
+                            borderColor: 'rgba(255, 99, 132, 1)',
+                            borderWidth: 1
+                        }]
+                },
+                options: {
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            precision: 0,
+                            ticks: {
+                                stepSize: 1,
+                                precision: 0
+                            }
+                        }
+                    }
+                }
+            });
+            report = true;
+        }
     }
 });
 typingArea.addEventListener("keydown", function (event) {

@@ -1,9 +1,13 @@
+declare var Chart: any;
+
 const typingArea = document.getElementById("typingArea") as HTMLTextAreaElement;
 const wpmDisplay = document.getElementById("wpm")!;
 const ovrAcyDisplay = document.getElementById("ovrAcy")!;
 const leftAcyDisplay = document.getElementById("leftAcy")!;
 const rightAcyDisplay = document.getElementById("rightAcy")!;
 const textToType = (document.getElementById("textToType") as HTMLElement).innerText;
+const errorCanvas = document.getElementById("frequencyChart") as HTMLCanvasElement;
+const chartCtx = errorCanvas.getContext('2d');
 
 type TypingChar = {
   char_index: number;
@@ -52,6 +56,7 @@ let totalCorrectKeyStrokes = 0;
 let wpm = 0;
 let summaryResult: Accuracy;
 let isFinished = false;
+let report = false;
 
 const interval = setInterval(() => {
   if (!startTime) return;
@@ -125,6 +130,8 @@ typingArea.addEventListener("input", () => {
 
   if (typedText.length === typingData.length) {
     isFinished = true;
+  } else {
+    isFinished = false;
   }
 
   if (currentChar !== undefined) {
@@ -146,24 +153,69 @@ typingArea.addEventListener("input", () => {
   if (!isFinished) {
     updateStats();
   } else {
-    fetch("/stats", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ 
-        summary: { 
-          case_id: 1, 
-          wpm: wpm, 
-          ovr_acy: summaryResult.ovrAcy, 
-          left_acy: summaryResult.leftAcy, 
-          right_acy: summaryResult.rightAcy 
-        }, 
-        stats: typingData 
+    typingArea.disabled = true;
+    
+    if (!report) {
+      fetch("/stats", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ 
+          summary: { 
+            case_id: 1, 
+            wpm: wpm, 
+            ovr_acy: summaryResult.ovrAcy, 
+            left_acy: summaryResult.leftAcy, 
+            right_acy: summaryResult.rightAcy 
+          }, 
+          stats: typingData 
+        })
       })
-    })
-    .then(response => response.json())
-    .catch(error => console.error(error));
+      .then(response => response.json())
+      .catch(error => console.error(error));
+  
+      const errorFrequency = Object.entries(
+        typingData.reduce<Record<string, number>>((a, { target, correct }) => {
+          a[target] = (a[target] || 0) + 1;
+          return a;
+        }, {})
+      )
+        .sort((a, b) => a[0].localeCompare(b[0]))
+        .map(([target, count]) => ({ target, count }));
+  
+
+      const labels = errorFrequency.map(item => item.target);
+      const counts = errorFrequency.map(item => item.count);
+
+      new Chart(chartCtx, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Incorrect Count',
+            data: counts,
+            backgroundColor: 'rgba(255, 99, 132, 0.7)',
+            borderColor: 'rgba(255, 99, 132, 1)',
+            borderWidth: 1
+          }]
+        },
+        options: {
+          scales: {
+            y: {
+              beginAtZero: true,
+              precision: 0,
+              ticks: {
+                stepSize: 1,
+                precision: 0
+              }
+            }
+          }
+        }
+      });
+
+      report = true;
+    }
   }
 });
 
