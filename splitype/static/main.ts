@@ -6,7 +6,6 @@ const rightAcyDisplay = document.getElementById("rightAcy")!;
 const textToType = (document.getElementById("textToType") as HTMLElement).innerText;
 
 type TypingChar = {
-  case_id: number;
   char_index: number;
   target: string;
   typed: string | null;
@@ -51,6 +50,7 @@ const typingData: TypingChar[] = [];
 let startTime: number | null = null;
 let totalCorrectKeyStrokes = 0;
 let wpm = 0;
+let summaryResult: Accuracy;
 let isFinished = false;
 
 const interval = setInterval(() => {
@@ -59,9 +59,9 @@ const interval = setInterval(() => {
   const now = Date.now();
   const elapsedMinutes = (now - startTime) / 1000 / 60; // convert ms → min
   wpm = elapsedMinutes > 0 ? (totalCorrectKeyStrokes / 5) / elapsedMinutes : 0;
-  wpm = Math.floor(wpm);
+  wpm =  Math.round((wpm + Number.EPSILON) * 100) / 100;
 
-  console.log('Current WPM:', Math.round(wpm));
+  console.log('Current WPM:', wpm);
 
   if (isFinished) {
     clearInterval(interval);
@@ -72,7 +72,7 @@ const interval = setInterval(() => {
 
 for (let i = 0; i < textToType.length; i++) {
   const letter = textToType[i];
-  const initData = { case_id: 1, char_index: i, target: letter, typed: null, half: keyHalfMap[letter], typed_at: null, correct: null };
+  const initData = { char_index: i, target: letter, typed: null, half: keyHalfMap[letter], typed_at: null, correct: null };
   typingData.push(initData);
 }
 
@@ -90,7 +90,7 @@ function calculateAccuracy(): Accuracy {
   const leftHalf = typingData.filter(o => o.half === 'left');
   const rightHalf = typingData.filter(o => o.half === 'right');
 
-  const safeDivide = (correct: number, total: number) => total === 0 ? 0 : Math.floor((correct / total) * 100);
+  const safeDivide = (correct: number, total: number) => total === 0 ? 0 : Math.round(((correct / total) * 100 + Number.EPSILON) * 100) / 100;
 
   return {
     ovrAcy: safeDivide(
@@ -110,10 +110,10 @@ function calculateAccuracy(): Accuracy {
 
 function updateStats() {
   wpmDisplay.textContent = wpm.toString();
-  const result = calculateAccuracy();
-  ovrAcyDisplay.textContent = result.ovrAcy.toString();
-  leftAcyDisplay.textContent = result.leftAcy.toString();
-  rightAcyDisplay.textContent = result.rightAcy.toString();
+  summaryResult = calculateAccuracy();
+  ovrAcyDisplay.textContent = summaryResult.ovrAcy.toString() + '%';
+  leftAcyDisplay.textContent = summaryResult.leftAcy.toString() + '%';
+  rightAcyDisplay.textContent = summaryResult.rightAcy.toString() + '%';
 }
 
 typingArea.addEventListener("input", () => {
@@ -151,7 +151,16 @@ typingArea.addEventListener("input", () => {
       headers: {
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ stats: typingData })
+      body: JSON.stringify({ 
+        summary: { 
+          case_id: 1, 
+          wpm: wpm, 
+          ovr_acy: summaryResult.ovrAcy, 
+          left_acy: summaryResult.leftAcy, 
+          right_acy: summaryResult.rightAcy 
+        }, 
+        stats: typingData 
+      })
     })
     .then(response => response.json())
     .catch(error => console.error(error));

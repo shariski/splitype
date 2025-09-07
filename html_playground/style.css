@@ -1,0 +1,51 @@
+body {
+  font-family: Arial, sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  margin: 0;
+  background: #f9f9f9;
+}
+
+#typing-container {
+  border: 2px solid #ddd;
+  padding: 20px;
+  border-radius: 10px;
+  background: white;
+  display: inline-block;
+}
+
+#typing-text {
+  font-size: 24px;
+  font-family: monospace;
+  line-height: 1.5;
+}
+
+.char {
+  color: #999; /* Default gray */
+  position: relative;
+}
+
+.correct {
+  color: #000; /* Dark when correct */
+}
+
+.incorrect {
+  color: red; /* Red when incorrect */
+}
+
+.cursor {
+  border-left: 2px solid black;
+  animation: blink 1s infinite;
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+}
+
+@keyframes blink {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0; }
+}

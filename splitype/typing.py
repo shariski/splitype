@@ -17,9 +17,13 @@ def index():
 def stats():
     body = request.get_json()
     stats = body['stats']
+    summary = body['summary']
 
     print(dict(g.user))
     print(g.user["username"])
+
+    if not summary:
+        return jsonify({"error": "Field summary is required"}), 400
 
     if not isinstance(stats, list):
         return jsonify({"error": "Field stats must be an array"}), 400
@@ -28,10 +32,17 @@ def stats():
         db = get_db()
         cur = db.cursor()
 
+        cur.execute("""
+            INSERT INTO typing_summaries
+            (user_id, case_id, wpm, ovr_acy, left_acy, right_acy)
+            VALUES (?, ?, ?, ?, ?, ?)
+        """, (g.user["id"], summary["case_id"], summary["wpm"], summary["ovr_acy"], summary["left_acy"], summary["right_acy"]))
+
+        summary_id = cur.lastrowid
+
         values = [
             (
-                g.user["id"],
-                row["case_id"],
+                summary_id,
                 row["char_index"],
                 row["target"],
                 row["typed"],
@@ -44,8 +55,8 @@ def stats():
 
         cur.executemany("""
             INSERT INTO typing_characters
-            (user_id, case_id, char_index, target, typed, half, typed_at, correct)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            (summary_id, char_index, target, typed, half, typed_at, correct)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
         """, values)
 
         db.commit()
