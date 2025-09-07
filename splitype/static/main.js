@@ -129,7 +129,12 @@ typingArea.addEventListener("input", () => {
                 .then(response => response.json())
                 .catch(error => console.error(error));
             const errorFrequency = Object.entries(typingData.reduce((a, { target, correct }) => {
-                a[target] = (a[target] || 0) + 1;
+                if (!correct) {
+                    a[target] = (a[target] || 0) + 1;
+                }
+                else {
+                    a[target] = (a[target] || 0) + 0;
+                }
                 return a;
             }, {}))
                 .sort((a, b) => a[0].localeCompare(b[0]))

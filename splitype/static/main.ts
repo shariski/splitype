@@ -154,7 +154,7 @@ typingArea.addEventListener("input", () => {
     updateStats();
   } else {
     typingArea.disabled = true;
-    
+
     if (!report) {
       fetch("/stats", {
         method: "POST",
@@ -177,7 +177,11 @@ typingArea.addEventListener("input", () => {
   
       const errorFrequency = Object.entries(
         typingData.reduce<Record<string, number>>((a, { target, correct }) => {
-          a[target] = (a[target] || 0) + 1;
+          if (!correct) {
+            a[target] = (a[target] || 0) + 1;
+          } else {
+            a[target] = (a[target] || 0) + 0;
+          }
           return a;
         }, {})
       )
