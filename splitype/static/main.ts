@@ -10,9 +10,6 @@ const textContainer = document.getElementById("textContainer") as HTMLElement;
 const errorCanvas = document.getElementById("frequencyChart") as HTMLCanvasElement;
 const chartCtx = errorCanvas.getContext('2d');
 
-// Raw text string (we'll generate spans from this)
-const textToType = "The quick brown fox jumps over the lazy dog".trim();
-
 type TypingChar = {
   char_index: number;
   target: string;
@@ -66,31 +63,56 @@ let report = false;
 // --- INITIALIZATION ---
 
 // Populate the text container with spans and initialize typingData
-for (let i = 0; i < textToType.length; i++) {
-  const char = textToType[i];
-  const span = document.createElement('span');
-  span.innerText = char;
-  textContainer.appendChild(span);
+async function initTyping() {
+  // Default text
+  let textToType = "The quick brown fox jumps over the lazy dog".trim();
 
-  typingData.push({
-    char_index: i,
-    target: char,
-    typed: null,
-    half: keyHalfMap[char],
-    typed_at: null,
-    correct: null,
-    element: span
+  try {
+    // Fetch a joke
+    const response = await fetch("https://icanhazdadjoke.com", {
+      headers: {
+        "Accept": "application/json",
+        "User-Agent": "Splitype (https://gitlab.com/shariski)"
+      }
+    });
+
+    const data = await response.json();
+    if (data?.joke) {
+      textToType = data.joke.trim();
+    }
+  } catch (err) {
+    console.warn("Failed to fetch joke, using default text.");
+  }
+
+  // Now populate textContainer
+  for (let i = 0; i < textToType.length; i++) {
+    const char = textToType[i];
+    const span = document.createElement('span');
+    span.innerText = char;
+    textContainer.appendChild(span);
+
+    typingData.push({
+      char_index: i,
+      target: char,
+      typed: null,
+      half: keyHalfMap[char],
+      typed_at: null,
+      correct: null,
+      element: span
+    });
+  }
+
+  // Set the initial cursor
+  typingData[0].element.classList.add('cursor');
+
+  // Make the textarea focus when the text container is clicked
+  textContainer.addEventListener('click', () => {
+    typingArea.focus();
   });
 }
 
-// Set the initial cursor
-typingData[0].element.classList.add('cursor');
-
-// Make the textarea focus when the text container is clicked
-textContainer.addEventListener('click', () => {
-  typingArea.focus();
-});
-
+// Call the async initializer
+initTyping();
 
 // --- CORE LOGIC ---
 
