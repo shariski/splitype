@@ -36,9 +36,8 @@ deploy:
         export CI_REGISTRY_IMAGE=\"$CI_REGISTRY_IMAGE\" &&
         export FLASK_SECRET_KEY=\"$FLASK_SECRET_KEY\" &&
         export DATABASE=\"$DATABASE\" &&
-        docker compose down &&
-        docker compose pull &&
-        docker compose up -d --build &&
+        docker compose pull app &&
+        docker compose up -d --build app &&
         docker compose exec -T app python migrate.py
       "
   environment:
