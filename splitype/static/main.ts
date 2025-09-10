@@ -51,21 +51,25 @@ const keyHalfMap: { [key: string]: 'left' | 'right' } = {
   'N': 'right', 'M': 'right', '<': 'right', '>': 'right', '?': 'right',
 };
 
-const typingData: TypingChar[] = [];
+let typingData: TypingChar[] = [];
+let textToType: string;
 let currentIndex = 0;
 let startTime: number | null = null;
 let totalCorrectKeyStrokes = 0;
 let wpm = 0;
 let summaryResult: Accuracy;
 let isFinished = false;
+let isResetting = false;
 let report = false;
+let chartInstance: any = null;
+let wpmInterval: number | undefined;
 
 // --- INITIALIZATION ---
 
 // Populate the text container with spans and initialize typingData
 async function initTyping() {
   // Default text
-  let textToType = "The quick brown fox jumps over the lazy dog".trim();
+  textToType = "The quick brown fox jumps over the lazy dog".trim();
 
   try {
     // Fetch a joke
@@ -95,7 +99,7 @@ async function initTyping() {
       char_index: i,
       target: char,
       typed: null,
-      half: keyHalfMap[char],
+      half: keyHalfMap[char] ?? 'right',
       typed_at: null,
       correct: null,
       element: span
@@ -115,12 +119,47 @@ async function initTyping() {
 initTyping();
 
 // --- CORE LOGIC ---
+async function safeReset() {
+  if (isResetting) return;
+  isResetting = true;
+
+  reset();
+  await initTyping();
+
+  isResetting = false;
+}
+
+function reset() {
+  if (wpmInterval) {
+    clearInterval(wpmInterval);
+  }
+
+  wpmInterval = undefined;
+  wpm = 0;
+  typingData = [];
+  currentIndex = 0;
+  startTime = null;
+  totalCorrectKeyStrokes = 0;  
+  isFinished = false;
+  report = false;
+  
+  resetDisplay();
+}
+
+function resetDisplay() {
+  textContainer?.replaceChildren();
+  wpmDisplay.textContent = wpm.toString();
+  typingArea.disabled = false;
+  updateStats();
+
+  if (isFinished) chartInstance.destroy();
+}
 
 function startTyping() {
   if (!startTime) {
     startTime = Date.now();
     // Start the WPM interval timer only when typing begins
-    setInterval(updateWPM, 1000);
+    wpmInterval = setInterval(updateWPM, 1000);
   }
 }
 
@@ -161,11 +200,16 @@ function updateStats() {
 
 function finishTest() {
   isFinished = true;
-  typingArea.disabled = true;
+  // typingArea.disabled = true;
   
   // Final WPM and Accuracy calculation
   updateWPM();
   updateStats();
+
+  if (wpmInterval) {
+    clearInterval(wpmInterval);
+    wpmInterval = undefined;
+  }
 
   // Remove cursor from last character
   if (currentIndex > 0) {
@@ -185,11 +229,17 @@ function finishTest() {
 // --- EVENT HANDLING ---
 
 typingArea.addEventListener("keydown", (event) => {
+  // Handle refresh when hit Tab
+  if (event.key === 'Tab') {
+    event.preventDefault();
+    safeReset();
+    return;
+  }
+  
   if (isFinished) return;
   startTyping();
 
   const currentData = typingData[currentIndex];
-  
   // Handle Backspace
   if (event.key === 'Backspace') {
     if (currentIndex === 0) return; // Can't go back further
@@ -235,9 +285,10 @@ typingArea.addEventListener("keydown", (event) => {
       // Move cursor to the next character
       typingData[currentIndex].element.classList.add('cursor');
     }
+
+    updateStats();
   }
 
-  updateStats();
   event.preventDefault(); // Prevent default actions like typing in the textarea
 });
 
@@ -280,7 +331,7 @@ function renderChart() {
     const labels = errorFrequency.map(item => item.target === ' ' ? 'Space' : item.target);
     const counts = errorFrequency.map(item => item.count);
 
-    new Chart(chartCtx, {
+    chartInstance = new Chart(chartCtx, {
       type: 'bar',
       data: {
         labels: labels,

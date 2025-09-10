@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TypeMaster - Minimal Typing Practice</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Dark mode color palette inspired by Monkeytype */
+            --bg-primary: #0f0f23;
+            --bg-secondary: #1a1a2e;
+            --bg-tertiary: #16213e;
+            --text-primary: #e2b714;
+            --text-secondary: #646669;
+            --text-muted: #4a4a4a;
+            --accent: #e2b714;
+            --accent-dim: #d4ac0d;
+            --border: #2c2c54;
+            --error: #ff6b6b;
+            --success: #51cf66;
+            
+            /* Typography */
+            --font-mono: 'JetBrains Mono', monospace;
+            --font-ui: 'Inter', sans-serif;
+            
+            /* Spacing */
+            --space-xs: 0.25rem;
+            --space-sm: 0.5rem;
+            --space-md: 1rem;
+            --space-lg: 1.5rem;
+            --space-xl: 2rem;
+            --space-2xl: 3rem;
+            
+            /* Border radius */
+            --radius: 0.5rem;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: var(--font-ui);
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* Minimal header like Monkeytype */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: var(--space-lg) var(--space-xl);
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .logo {
+            font-family: var(--font-mono);
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--accent);
+        }
+        
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: var(--space-lg);
+        }
+        
+        .settings-btn, .stats-btn {
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            padding: var(--space-sm) var(--space-md);
+            border-radius: var(--radius);
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-decoration: none;
+            font-family: var(--font-ui);
+        }
+        
+        .settings-btn:hover, .stats-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+        
+        /* Main content centered and minimal */
+        .main-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: var(--space-xl);
+            max-width: 1000px;
+            margin: 0 auto;
+            width: 100%;
+        }
+        
+        /* Test configuration bar */
+        .test-config {
+            display: flex;
+            gap: var(--space-lg);
+            margin-bottom: var(--space-2xl);
+            align-items: center;
+        }
+        
+        .config-group {
+            display: flex;
+            gap: var(--space-sm);
+            align-items: center;
+        }
+        
+        .config-label {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            margin-right: var(--space-sm);
+        }
+        
+        .config-option {
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            padding: var(--space-sm) var(--space-md);
+            border-radius: var(--radius);
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: var(--font-ui);
+        }
+        
+        .config-option.active {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: rgba(226, 183, 20, 0.1);
+        }
+        
+        .config-option:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+        
+        /* Typing area - main focus */
+        .typing-container {
+            width: 100%;
+            max-width: 800px;
+            margin-bottom: var(--space-2xl);
+        }
+        
+        .typing-text {
+            font-family: var(--font-mono);
+            font-size: 1.5rem;
+            line-height: 2;
+            color: var(--text-secondary);
+            text-align: left;
+            padding: var(--space-xl);
+            background: var(--bg-secondary);
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            min-height: 200px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .char {
+            position: relative;
+        }
+        
+        .char.correct {
+            color: var(--text-primary);
+        }
+        
+        .char.incorrect {
+            color: var(--error);
+            background: rgba(255, 107, 107, 0.2);
+        }
+        
+        .char.current {
+            background: var(--accent);
+            color: var(--bg-primary);
+            animation: pulse 1s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0.7; }
+        }
+        
+        /* Live stats during typing */
+        .live-stats {
+            display: flex;
+            justify-content: center;
+            gap: var(--space-2xl);
+            margin-bottom: var(--space-xl);
+        }
+        
+        .stat {
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-family: var(--font-mono);
+            font-size: 2rem;
+            font-weight: 600;
+            color: var(--accent);
+            line-height: 1;
+        }
+        
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            margin-top: var(--space-xs);
+        }
+        
+        /* Added split keyboard specific analytics styles */
+        .split-stats {
+            display: flex;
+            justify-content: center;
+            gap: var(--space-xl);
+            margin-bottom: var(--space-xl);
+            padding: var(--space-lg);
+            background: var(--bg-secondary);
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            max-width: 600px;
+            width: 100%;
+        }
+        
+        .hand-stats {
+            flex: 1;
+            text-align: center;
+        }
+        
+        .hand-label {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            margin-bottom: var(--space-sm);
+            font-weight: 500;
+        }
+        
+        .hand-metrics {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-xs);
+        }
+        
+        .hand-metric {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .metric-name {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+        
+        .metric-value {
+            font-family: var(--font-mono);
+            font-size: 0.875rem;
+            color: var(--accent);
+            font-weight: 500;
+        }
+        
+        .hand-balance {
+            text-align: center;
+            margin: 0 var(--space-lg);
+        }
+        
+        .balance-indicator {
+            width: 100px;
+            height: 8px;
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+            position: relative;
+            margin: var(--space-sm) auto;
+        }
+        
+        .balance-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--success) 0%, var(--accent) 50%, var(--error) 100%);
+            border-radius: 4px;
+            width: 60%;
+            transition: width 0.3s ease;
+        }
+        
+        .balance-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: var(--space-xs);
+        }
+        
+        .cross-hand-errors {
+            display: flex;
+            justify-content: center;
+            gap: var(--space-lg);
+            margin-bottom: var(--space-lg);
+            font-size: 0.875rem;
+        }
+        
+        .error-stat {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+            color: var(--text-secondary);
+        }
+        
+        .error-count {
+            font-family: var(--font-mono);
+            color: var(--error);
+            font-weight: 500;
+        }
+        
+        /* Minimal restart button */
+        .restart-btn {
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            padding: var(--space-md) var(--space-lg);
+            border-radius: var(--radius);
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: var(--font-ui);
+            margin-bottom: var(--space-xl);
+        }
+        
+        .restart-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+        
+        /* Footer with quick links */
+        .footer {
+            padding: var(--space-lg) var(--space-xl);
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: center;
+            gap: var(--space-xl);
+        }
+        
+        .footer-link {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.875rem;
+            transition: color 0.2s ease;
+        }
+        
+        .footer-link:hover {
+            color: var(--text-secondary);
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header {
+                padding: var(--space-md);
+            }
+            
+            .main-container {
+                padding: var(--space-md);
+            }
+            
+            .test-config {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            
+            .typing-text {
+                font-size: 1.25rem;
+                padding: var(--space-lg);
+            }
+            
+            .live-stats {
+                gap: var(--space-lg);
+            }
+            
+            .stat-value {
+                font-size: 1.5rem;
+            }
+            
+            .footer {
+                flex-wrap: wrap;
+                gap: var(--space-md);
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Minimal header with essential controls -->
+    <header class="header">
+        <div class="logo">typemaster</div>
+        <div class="header-controls">
+            <a href="stats.html" class="stats-btn">statistics</a>
+            <button class="settings-btn">settings</button>
+        </div>
+    </header>
+
+    <!-- Main typing interface -->
+    <main class="main-container">
+        <!-- Test Configuration -->
+        <div class="test-config">
+            <div class="config-group">
+                <span class="config-label">time</span>
+                <button class="config-option">15</button>
+                <button class="config-option active">30</button>
+                <button class="config-option">60</button>
+                <button class="config-option">120</button>
+            </div>
+            <div class="config-group">
+                <span class="config-label">words</span>
+                <button class="config-option">10</button>
+                <button class="config-option">25</button>
+                <button class="config-option">50</button>
+                <button class="config-option">100</button>
+            </div>
+        </div>
+
+        <!-- Live Stats -->
+        <div class="live-stats">
+            <div class="stat">
+                <div class="stat-value">0</div>
+                <div class="stat-label">wpm</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value">100</div>
+                <div class="stat-label">acc</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value">30</div>
+                <div class="stat-label">time</div>
+            </div>
+        </div>
+
+        <!-- Added split keyboard analytics section -->
+        <div class="split-stats">
+            <div class="hand-stats">
+                <div class="hand-label">Left Hand</div>
+                <div class="hand-metrics">
+                    <div class="hand-metric">
+                        <span class="metric-name">wpm</span>
+                        <span class="metric-value">42</span>
+                    </div>
+                    <div class="hand-metric">
+                        <span class="metric-name">acc</span>
+                        <span class="metric-value">96%</span>
+                    </div>
+                    <div class="hand-metric">
+                        <span class="metric-name">errors</span>
+                        <span class="metric-value">3</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="hand-balance">
+                <div class="balance-label">hand balance</div>
+                <div class="balance-indicator">
+                    <div class="balance-bar"></div>
+                </div>
+                <div class="balance-label">60% left</div>
+            </div>
+            
+            <div class="hand-stats">
+                <div class="hand-label">Right Hand</div>
+                <div class="hand-metrics">
+                    <div class="hand-metric">
+                        <span class="metric-name">wpm</span>
+                        <span class="metric-value">38</span>
+                    </div>
+                    <div class="hand-metric">
+                        <span class="metric-name">acc</span>
+                        <span class="metric-value">94%</span>
+                    </div>
+                    <div class="hand-metric">
+                        <span class="metric-name">errors</span>
+                        <span class="metric-value">5</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Added cross-hand error tracking -->
+        <div class="cross-hand-errors">
+            <div class="error-stat">
+                <span>cross-hand errors:</span>
+                <span class="error-count">2</span>
+            </div>
+            <div class="error-stat">
+                <span>weak fingers:</span>
+                <span class="error-count">right pinky, left ring</span>
+            </div>
+        </div>
+
+        <!-- Main typing area - clean and focused -->
+        <div class="typing-container">
+            <div class="typing-text">
+                <span class="char current">t</span><span class="char">h</span><span class="char">e</span><span class="char"> </span><span class="char">q</span><span class="char">u</span><span class="char">i</span><span class="char">c</span><span class="char">k</span><span class="char"> </span><span class="char">b</span><span class="char">r</span><span class="char">o</span><span class="char">w</span><span class="char">n</span><span class="char"> </span><span class="char">f</span><span class="char">o</span><span class="char">x</span><span class="char"> </span><span class="char">j</span><span class="char">u</span><span class="char">m</span><span class="char">p</span><span class="char">s</span><span class="char"> </span><span class="char">o</span><span class="char">v</span><span class="char">e</span><span class="char">r</span><span class="char"> </span><span class="char">t</span><span class="char">h</span><span class="char">e</span><span class="char"> </span><span class="char">l</span><span class="char">a</span><span class="char">z</span><span class="char">y</span><span class="char"> </span><span class="char">d</span><span class="char">o</span><span class="char">g</span><span class="char"> </span><span class="char">a</span><span class="char">n</span><span class="char">d</span><span class="char"> </span><span class="char">t</span><span class="char">h</span><span class="char">e</span><span class="char"> </span><span class="char">r</span><span class="char">u</span><span class="char">n</span><span class="char">s</span><span class="char"> </span><span class="char">b</span><span class="char">a</span><span class="char">c</span><span class="char">k</span><span class="char"> </span><span class="char">t</span><span class="char">o</span><span class="char"> </span><span class="char">t</span><span class="char">h</span><span class="char">e</span><span class="char"> </span><span class="char">f</span><span class="char">o</span><span class="char">r</span><span class="char">e</span><span class="char">s</span><span class="char">t</span><span class="char"> </span><span class="char">w</span><span class="char">h</span><span class="char">e</span><span class="char">r</span><span class="char">e</span><span class="char"> </span><span class="char">i</span><span class="char">t</span><span class="char"> </span><span class="char">l</span><span class="char">i</span><span class="char">v</span><span class="char">e</span><span class="char">s</span>
+            </div>
+        </div>
+
+        <!-- Restart Button -->
+        <button class="restart-btn">restart test</button>
+    </main>
+
+    <!-- Minimal footer with navigation to other sections -->
+    <footer class="footer">
+        <a href="analytics.html" class="footer-link">detailed analytics</a>
+        <a href="exercises.html" class="footer-link">custom exercises</a>
+        <a href="leaderboard.html" class="footer-link">leaderboard</a>
+        <a href="about.html" class="footer-link">about</a>
+    </footer>
+</body>
+</html>
