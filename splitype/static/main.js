@@ -105,9 +105,9 @@ function reset() {
     currentIndex = 0;
     startTime = null;
     totalCorrectKeyStrokes = 0;
-    isFinished = false;
     report = false;
     resetDisplay();
+    isFinished = false;
 }
 function resetDisplay() {
     textContainer?.replaceChildren();
